@@ -1,0 +1,53 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/screenBackground"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/screen_padding">
+
+    <ImageView
+        android:layout_width="112dp"
+        android:layout_height="112dp"
+        android:contentDescription="@string/obstacle_content_description"
+        android:src="@drawable/ic_obstacle" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/gap_large"
+        android:gravity="center"
+        android:text="@string/game_over"
+        android:textColor="@color/primaryText"
+        android:textSize="32sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/finalScoreText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/gap_small"
+        android:gravity="center"
+        android:textColor="@color/secondaryText"
+        android:textSize="20sp" />
+
+    <Button
+        android:id="@+id/playAgainButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="@dimen/gap_large"
+        android:background="@drawable/bg_primary_button"
+        android:text="@string/play_again"
+        android:textColor="@color/buttonText"
+        android:textSize="18sp" />
+
+    <Button
+        android:id="@+id/menuButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="@dimen/gap_medium"
+        android:background="@drawable/bg_secondary_button"
+        android:text="@string/main_menu"
+        android:textColor="@color/buttonText"
+        android:textSize="18sp" />
+</LinearLayout>

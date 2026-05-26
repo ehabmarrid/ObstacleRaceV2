@@ -1,0 +1,12 @@
+<resources>
+    <color name="screenBackground">#121A20</color>
+    <color name="roadBackground">#1D282E</color>
+    <color name="laneBackground">#2B3940</color>
+    <color name="laneStroke">#78909C</color>
+    <color name="primaryText">#F4F7F8</color>
+    <color name="secondaryText">#B0BEC5</color>
+    <color name="accent">#26A69A</color>
+    <color name="accentDark">#00897B</color>
+    <color name="buttonText">#FFFFFF</color>
+    <color name="danger">#FF7043</color>
+</resources>

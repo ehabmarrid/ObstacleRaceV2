@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">מירוץ מכשולים</string>
+    <string name="start_title">מירוץ מכשולים</string>
+    <string name="start_subtitle">עברו בין שלושה נתיבים והתחמקו מהאבנים.</string>
+    <string name="start_game">התחל משחק</string>
+    <string name="score_value">ניקוד: %1$d</string>
+    <string name="lives_content_description">חיים</string>
+    <string name="left">שמאלה</string>
+    <string name="right">ימינה</string>
+    <string name="crash_message">התנגשות! ירד חיים אחד</string>
+    <string name="game_over">המשחק נגמר</string>
+    <string name="final_score">ניקוד סופי: %1$d</string>
+    <string name="play_again">שחק שוב</string>
+    <string name="main_menu">תפריט ראשי</string>
+    <string name="car_content_description">רכב השחקן</string>
+    <string name="obstacle_content_description">מכשול</string>
+</resources>

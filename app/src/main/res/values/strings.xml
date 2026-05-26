@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Obstacle Race</string>
+    <string name="start_title">Obstacle Race</string>
+    <string name="start_subtitle">Move between three lanes and avoid the rocks.</string>
+    <string name="start_game">Start Game</string>
+    <string name="score_value">Score: %1$d</string>
+    <string name="lives_content_description">Lives</string>
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="crash_message">Crash! One life lost</string>
+    <string name="game_over">Game Over</string>
+    <string name="final_score">Final score: %1$d</string>
+    <string name="play_again">Play Again</string>
+    <string name="main_menu">Main Menu</string>
+    <string name="car_content_description">Player car</string>
+    <string name="obstacle_content_description">Obstacle</string>
+</resources>

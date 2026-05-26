@@ -1,0 +1,9 @@
+<resources>
+    <dimen name="screen_padding">24dp</dimen>
+    <dimen name="gap_small">8dp</dimen>
+    <dimen name="gap_medium">16dp</dimen>
+    <dimen name="gap_large">28dp</dimen>
+    <dimen name="fab_size">64dp</dimen>
+    <dimen name="heart_size">30dp</dimen>
+    <dimen name="game_piece_size">54dp</dimen>
+</resources>
