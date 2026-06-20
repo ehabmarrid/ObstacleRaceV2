@@ -22,22 +22,40 @@
         android:textSize="32sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/gap_small"
-        android:gravity="center"
-        android:text="@string/start_subtitle"
-        android:textColor="@color/secondaryText"
-        android:textSize="18sp" />
-
     <Button
-        android:id="@+id/startButton"
+        android:id="@+id/btnModeSlow"
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_marginTop="@dimen/gap_large"
         android:background="@drawable/bg_primary_button"
-        android:text="@string/start_game"
         android:textColor="@color/buttonText"
-        android:textSize="18sp" />
+        android:text="2 Button Mode - Slow" />
+
+    <Button
+        android:id="@+id/btnModeFast"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="@dimen/gap_small"
+        android:background="@drawable/bg_primary_button"
+        android:textColor="@color/buttonText"
+        android:text="2 Button Mode - Fast" />
+
+    <Button
+        android:id="@+id/btnModeSensor"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="@dimen/gap_small"
+        android:background="@drawable/bg_primary_button"
+        android:textColor="@color/buttonText"
+        android:text="1 Sensor Mode" />
+
+    <Button
+        android:id="@+id/btnHighScores"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="@dimen/gap_large"
+        android:background="@drawable/bg_primary_button"
+        android:textColor="@color/buttonText"
+        android:text="High Scores" />
+
 </LinearLayout>

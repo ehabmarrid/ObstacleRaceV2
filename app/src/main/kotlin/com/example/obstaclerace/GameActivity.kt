@@ -1,26 +1,45 @@
 package com.example.obstaclerace
 
-import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
+import android.view.View
 import android.widget.Button
+import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import com.example.obstaclerace.logic.RaceGame
+import com.example.obstaclerace.logic.ScoreManager
+import com.example.obstaclerace.logic.SignalManager
 import com.example.obstaclerace.model.GameState
+import com.example.obstaclerace.model.ScoreRecord
 
-class GameActivity : Activity() {
+class GameActivity : AppCompatActivity(), SensorEventListener {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var game: RaceGame
     private lateinit var scoreText: TextView
+    private lateinit var distanceText: TextView
     private lateinit var hearts: List<ImageView>
-    private lateinit var cells: Array<Array<ImageView>>
+    private lateinit var roadGrid: GridLayout
+    private val cells = Array(RaceGame.ROW_COUNT) { Array<ImageView?>(RaceGame.LANE_COUNT) { null } }
+    
     private var isGameRunning = false
+    private var gameMode = MODE_BUTTON_SLOW
+    private var currentTickDelay = RaceGame.SLOW_TICK_DELAY_MS
+
+    private lateinit var sensorManager: SensorManager
+    private var accelerometer: Sensor? = null
+    
+    private var lastMoveTime = 0L
 
     private val gameLoop = object : Runnable {
         override fun run() {
@@ -28,13 +47,15 @@ class GameActivity : Activity() {
             render(result.state)
 
             if (result.crashed) {
-                notifyCrash()
+                SignalManager.getInstance(this@GameActivity).toast("Crashed!")
+                SignalManager.getInstance(this@GameActivity).vibrate()
+                playCrashSound()
             }
 
             if (result.gameOver) {
-                openGameOver(result.state.score)
+                handleGameOver(result.state.score)
             } else {
-                handler.postDelayed(this, RaceGame.TICK_DELAY_MS)
+                handler.postDelayed(this, currentTickDelay)
             }
         }
     }
@@ -43,55 +64,94 @@ class GameActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_game)
 
+        gameMode = intent.getIntExtra(EXTRA_GAME_MODE, MODE_BUTTON_SLOW)
+        currentTickDelay = if (gameMode == MODE_BUTTON_FAST) RaceGame.FAST_TICK_DELAY_MS else RaceGame.SLOW_TICK_DELAY_MS
+
         val lives = intent.getIntExtra(EXTRA_START_LIVES, RaceGame.STARTING_LIVES)
         game = RaceGame(lives)
 
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+
         bindViews()
+        setupGrid()
         bindButtons()
+        
+        if (gameMode == MODE_SENSOR) {
+            findViewById<View>(R.id.buttonArea).visibility = View.GONE
+        }
+
         render(game.currentState())
     }
 
     override fun onResume() {
         super.onResume()
+        if (gameMode == MODE_SENSOR) {
+            accelerometer?.also { acc ->
+                sensorManager.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME)
+            }
+        }
         startGameLoop()
     }
 
     override fun onPause() {
         super.onPause()
+        if (gameMode == MODE_SENSOR) {
+            sensorManager.unregisterListener(this)
+        }
         stopGameLoop()
     }
 
     private fun bindViews() {
         scoreText = findViewById(R.id.scoreText)
+        distanceText = findViewById(R.id.distanceText)
         hearts = listOf(
             findViewById(R.id.heartOne),
             findViewById(R.id.heartTwo),
             findViewById(R.id.heartThree)
         )
-        cells = arrayOf(
-            arrayOf(findViewById(R.id.cell_0_0), findViewById(R.id.cell_0_1), findViewById(R.id.cell_0_2)),
-            arrayOf(findViewById(R.id.cell_1_0), findViewById(R.id.cell_1_1), findViewById(R.id.cell_1_2)),
-            arrayOf(findViewById(R.id.cell_2_0), findViewById(R.id.cell_2_1), findViewById(R.id.cell_2_2)),
-            arrayOf(findViewById(R.id.cell_3_0), findViewById(R.id.cell_3_1), findViewById(R.id.cell_3_2)),
-            arrayOf(findViewById(R.id.cell_4_0), findViewById(R.id.cell_4_1), findViewById(R.id.cell_4_2)),
-            arrayOf(findViewById(R.id.cell_5_0), findViewById(R.id.cell_5_1), findViewById(R.id.cell_5_2))
-        )
+        roadGrid = findViewById(R.id.roadGrid)
+    }
+
+    private fun setupGrid() {
+        roadGrid.rowCount = RaceGame.ROW_COUNT
+        roadGrid.columnCount = RaceGame.LANE_COUNT
+        
+        for (r in 0 until RaceGame.ROW_COUNT) {
+            for (c in 0 until RaceGame.LANE_COUNT) {
+                val imageView = ImageView(this).apply {
+                    layoutParams = GridLayout.LayoutParams(
+                        GridLayout.spec(r, 1f),
+                        GridLayout.spec(c, 1f)
+                    ).apply {
+                        width = 0
+                        height = 0
+                        setMargins(4, 4, 4, 4)
+                    }
+                    setBackgroundResource(R.drawable.bg_lane_cell)
+                    scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    setPadding(8, 8, 8, 8)
+                }
+                cells[r][c] = imageView
+                roadGrid.addView(imageView)
+            }
+        }
     }
 
     private fun bindButtons() {
         findViewById<Button>(R.id.buttonLeft).setOnClickListener {
-            render(game.moveLeft())
+            if (gameMode != MODE_SENSOR) render(game.moveLeft())
         }
 
         findViewById<Button>(R.id.buttonRight).setOnClickListener {
-            render(game.moveRight())
+            if (gameMode != MODE_SENSOR) render(game.moveRight())
         }
     }
 
     private fun startGameLoop() {
         if (!isGameRunning) {
             isGameRunning = true
-            handler.postDelayed(gameLoop, RaceGame.TICK_DELAY_MS)
+            handler.postDelayed(gameLoop, currentTickDelay)
         }
     }
 
@@ -102,18 +162,24 @@ class GameActivity : Activity() {
 
     private fun render(state: GameState) {
         scoreText.text = getString(R.string.score_value, state.score)
+        distanceText.text = "Dist: ${state.distance}"
         renderLives(state.lives)
         clearBoard()
 
-        val obstacle = state.obstacle
-        cells[obstacle.row][obstacle.lane].apply {
-            setImageResource(R.drawable.ic_obstacle)
-            contentDescription = getString(R.string.obstacle_content_description)
+        for (obs in state.obstacles) {
+            if (obs.row in 0 until RaceGame.ROW_COUNT && obs.lane in 0 until RaceGame.LANE_COUNT) {
+                cells[obs.row][obs.lane]?.setImageResource(R.drawable.ic_obstacle)
+            }
         }
 
-        cells[PLAYER_ROW][state.playerLane].apply {
-            setImageResource(R.drawable.ic_player_car)
-            contentDescription = getString(R.string.car_content_description)
+        for (coin in state.coins) {
+            if (coin.row in 0 until RaceGame.ROW_COUNT && coin.lane in 0 until RaceGame.LANE_COUNT) {
+                cells[coin.row][coin.lane]?.setImageResource(R.drawable.ic_coin)
+            }
+        }
+
+        if (state.playerLane in 0 until RaceGame.LANE_COUNT) {
+            cells[RaceGame.ROW_COUNT - 1][state.playerLane]?.setImageResource(R.drawable.ic_player_car)
         }
     }
 
@@ -125,32 +191,65 @@ class GameActivity : Activity() {
     }
 
     private fun clearBoard() {
-        for (row in cells) {
-            for (cell in row) {
-                cell.setImageDrawable(null)
-                cell.contentDescription = null
+        for (r in 0 until RaceGame.ROW_COUNT) {
+            for (c in 0 until RaceGame.LANE_COUNT) {
+                cells[r][c]?.setImageDrawable(null)
             }
         }
     }
 
-    private fun notifyCrash() {
-        Toast.makeText(this, R.string.crash_message, Toast.LENGTH_SHORT).show()
-        val vibrator = getSystemService(Vibrator::class.java)
-        vibrator.vibrate(VibrationEffect.createOneShot(CRASH_VIBRATION_MS, VibrationEffect.DEFAULT_AMPLITUDE))
+    private fun playCrashSound() {
+        val toneGen = ToneGenerator(AudioManager.STREAM_ALARM, 100)
+        toneGen.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 200)
     }
 
-    private fun openGameOver(score: Int) {
+    private fun handleGameOver(score: Int) {
         stopGameLoop()
-        val intent = Intent(this, GameOverActivity::class.java).apply {
-            putExtra(GameOverActivity.EXTRA_FINAL_SCORE, score)
-        }
+        
+        val dummyLat = 32.0 + Math.random()
+        val dummyLng = 34.0 + Math.random()
+        val record = ScoreRecord(score, dummyLat, dummyLng)
+        ScoreManager.getInstance(this).saveScore(record)
+
+        val intent = Intent(this, HighScoresActivity::class.java)
         startActivity(intent)
         finish()
     }
 
+    override fun onSensorChanged(event: SensorEvent?) {
+        if (event?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
+            val x = event.values[0]
+            val y = event.values[1]
+
+            val currentTime = System.currentTimeMillis()
+            if (currentTime - lastMoveTime > 250) { 
+                if (x > 3.0f) {
+                    render(game.moveLeft())
+                    lastMoveTime = currentTime
+                } else if (x < -3.0f) {
+                    render(game.moveRight())
+                    lastMoveTime = currentTime
+                }
+            }
+
+            if (gameMode == MODE_SENSOR) {
+                currentTickDelay = when {
+                    y < -3.0f -> RaceGame.FAST_TICK_DELAY_MS 
+                    y > 3.0f -> RaceGame.SLOW_TICK_DELAY_MS 
+                    else -> RaceGame.SLOW_TICK_DELAY_MS
+                }
+            }
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
     companion object {
         const val EXTRA_START_LIVES = "extra_start_lives"
-        private const val PLAYER_ROW = RaceGame.ROW_COUNT - 1
-        private const val CRASH_VIBRATION_MS = 120L
+        const val EXTRA_GAME_MODE = "extra_game_mode"
+        
+        const val MODE_BUTTON_SLOW = 0
+        const val MODE_BUTTON_FAST = 1
+        const val MODE_SENSOR = 2
     }
 }
